@@ -12,7 +12,7 @@ A Chrome and Firefox extension that colours pull requests on your [GitHub notifi
 
 ## What the colours mean
 
-These are the defaults. You can change any colour or label, or turn a category off, in the extension's options.
+> **🎨 All colours below are only defaults.** You can change the colour and label of every category, or turn a category off, in the extension's settings. See [Settings](#settings) for how to open them.
 
 ### Your pull requests
 
