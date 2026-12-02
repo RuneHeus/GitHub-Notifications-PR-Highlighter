@@ -46,13 +46,6 @@ assert.deepEqual(run({ author: { login: 'bob' }, latestOpinionatedReviews: { nod
   { key: 'other-changes', who: ['ghost'] });
 assert.equal(key({ author: null }), 'other-open'); // deleted (ghost) author
 
-// your PR: a commit after the last comment
-const cAt = (login, at) => ({ createdAt: at, author: { login } });
-assert.equal(key({ comments: { nodes: [cAt('bob', '2026-12-01T10:00:00Z')] },
-  commits: { nodes: [{ commit: { committedDate: '2026-12-01T11:00:00Z' } }] } }), 'mine-updated');
-assert.equal(key({ comments: { nodes: [cAt('bob', '2026-12-01T11:00:00Z')] },
-  commits: { nodes: [{ commit: { committedDate: '2026-12-01T10:00:00Z' } }] } }), 'mine-commented');
-
 // "You commented" on someone else's PR: only while nothing happened after your comment
 const T1 = '2026-12-01T10:00:00Z', T2 = '2026-12-01T11:00:00Z';
 const comment = (login, at, type = 'User') => ({ createdAt: at, author: { login, __typename: type } });
@@ -64,7 +57,9 @@ assert.equal(onBob({ reviews: { nodes: [reviewC('me', T1)] } }), 'other-commente
 assert.equal(onBob({ comments: { nodes: [comment('me', T1), comment('bob', T2)] } }), 'other-open'); // author replied
 assert.equal(onBob({ comments: { nodes: [comment('me', T1)] }, reviews: { nodes: [reviewC('bob', T2)] } }), 'other-open'); // inline reply
 assert.equal(onBob({ comments: { nodes: [comment('me', T1), comment('ci', T2, 'Bot')] } }), 'other-commented-me'); // bots ignored
-assert.equal(onBob({ comments: { nodes: [comment('me', T1)] }, commits: { nodes: [{ commit: { committedDate: T2 } }] } }), 'other-open');
+assert.equal(onBob({ comments: { nodes: [comment('me', T1)] }, commits: { nodes: [{ commit: { committedDate: T2 } }] } }), 'other-commented-me-updated');
+assert.equal(onBob({ comments: { nodes: [comment('me', T1), comment('bob', T2)] }, commits: { nodes: [{ commit: { committedDate: T2 } }] } }),
+  'other-commented-me-updated'); // author pushed and replied
 assert.equal(onBob({ comments: { nodes: [comment('me', T2)] }, commits: { nodes: [{ commit: { committedDate: T1 } }] } }), 'other-commented-me');
 assert.equal(onBob({ comments: { nodes: [comment('me', T1)] },
   latestOpinionatedReviews: { nodes: [{ state: 'APPROVED', submittedAt: T2, author: { login: 'me' } }] } }), 'other-approved'); // you approved later
@@ -72,6 +67,18 @@ assert.equal(onBob({ comments: { nodes: [comment('me', T1)] },
   latestOpinionatedReviews: { nodes: [{ state: 'APPROVED', submittedAt: T2, author: { login: 'alice' } }] } }), 'other-approved'); // someone approved after
 assert.equal(onBob({ comments: { nodes: [comment('me', T1)] },
   reviewRequests: { nodes: [{ requestedReviewer: { login: 'me' } }] } }), 'review-requested'); // re-requested wins
+
+// "Updated after ...": a commit newer than the feedback
+const commitAt = at => ({ commits: { nodes: [{ commit: { committedDate: at } }] } });
+const changesBy = (login, at) => ({ latestOpinionatedReviews: { nodes: [{ state: 'CHANGES_REQUESTED', submittedAt: at, author: { login } }] } });
+assert.equal(key({ comments: { nodes: [comment('bob', T1)] }, ...commitAt(T2) }), 'mine-commented-updated');
+assert.equal(key({ comments: { nodes: [comment('bob', T2)] }, ...commitAt(T1) }), 'mine-commented');
+assert.deepEqual(run({ ...changesBy('alice', T1), ...commitAt(T2) }), { key: 'mine-changes-updated', who: ['alice'] });
+assert.equal(key({ ...changesBy('alice', T2), ...commitAt(T1) }), 'mine-changes');
+assert.equal(onBob({ ...changesBy('me', T1), ...commitAt(T2) }), 'other-changes-me-updated');
+assert.equal(onBob({ ...changesBy('me', T2), ...commitAt(T1) }), 'other-changes-me');
+assert.deepEqual(run({ author: { login: 'bob' }, ...changesBy('alice', T1), ...commitAt(T2) }), { key: 'other-changes-updated', who: ['alice'] });
+assert.equal(onBob({ ...changesBy('alice', T2), ...commitAt(T1) }), 'other-changes');
 
 // stacks: page order is newest first, so children usually appear above their parent
 const n = (id, base, head, repo = 'r') => ({ id, repo, base, head });

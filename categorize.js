@@ -3,13 +3,17 @@ const CATEGORIES = {
   'mine-approved':    { desc: 'Your PR, approved',                      label: 'Approved · ready to merge', color: '#2da44e' },
   'mine-changes':     { desc: 'Your PR, changes requested',             label: 'Changes requested',         color: '#cf222e' },
   'mine-commented':   { desc: 'Your PR, comments but no approval',      label: 'Comments · not approved',   color: '#e16f24' },
-  'mine-updated':     { desc: 'Your PR, commits pushed after the last comment', label: 'Updated after comments', color: '#bf8700' },
+  'mine-changes-updated':   { desc: 'Your PR, commits pushed after changes were requested', label: 'Updated after changes requested', color: '#bf8700' },
+  'mine-commented-updated': { desc: 'Your PR, commits pushed after the last comment', label: 'Updated after comments', color: '#bf8700' },
   'mine-waiting':     { desc: 'Your PR, no feedback yet',               label: 'Waiting for review',        color: '#0969da' },
   'review-requested': { desc: 'Your review is requested',               label: 'Your review is requested',  color: '#8250df' },
   'other-approved':   { desc: "Someone else's PR, approved",            label: 'Approved · not merged',     color: '#1b7c83' },
   'other-changes-me': { desc: "Someone else's PR, you requested changes", label: 'You requested changes',   color: '#d4a72c' },
+  'other-changes-me-updated': { desc: "Someone else's PR, commits pushed after you requested changes", label: 'Updated after your change request', color: '#bf8700' },
   'other-commented-me': { desc: "Someone else's PR, you commented and nothing happened since", label: 'You commented', color: '#d4a72c' },
+  'other-commented-me-updated': { desc: "Someone else's PR, commits pushed after your comment", label: 'Updated after your comment', color: '#bf8700' },
   'other-changes':    { desc: "Someone else's PR, others requested changes", label: 'Changes requested',      color: '#bf3989' },
+  'other-changes-updated': { desc: "Someone else's PR, commits pushed after others requested changes", label: 'Updated after changes requested', color: '#bf8700' },
   'other-open':       { desc: "Someone else's PR, open",                label: 'Open',                      color: '#6e7781' },
   'draft':            { desc: 'Draft PR',                               label: 'Draft',                     color: '#6e7781' },
   'merged':           { desc: 'Merged PR (row is faded)',               label: 'Merged',                    color: '#6e7781' },
@@ -26,7 +30,8 @@ function categorize(pr, viewer) {
 
   const author = pr.author?.login;
   const reviews = pr.latestOpinionatedReviews.nodes;
-  const requesters = reviews.filter(r => r.state === 'CHANGES_REQUESTED').map(r => r.author?.login ?? 'ghost');
+  const changeReviews = reviews.filter(r => r.state === 'CHANGES_REQUESTED');
+  const requesters = changeReviews.map(r => r.author?.login ?? 'ghost');
   const changes = requesters.length > 0;
   const approved = !changes && reviews.some(r => r.state === 'APPROVED');
   // Only feedback from someone other than the author counts as a comment.
@@ -34,28 +39,36 @@ function categorize(pr, viewer) {
   const commented = feedback.length > 0;
 
   if (author === viewer) {
-    if (changes) return result('mine-changes', requesters);
+    if (changes) return result(updatedAfter(pr, changeReviews) ? 'mine-changes-updated' : 'mine-changes', requesters);
     if (approved) return result('mine-approved');
-    if (commented) {
-      // shortcut: same committedDate caveat as youCommentedLast below.
-      const lastFeedback = Math.max(...feedback.map(n => Date.parse(n.submittedAt ?? n.createdAt)));
-      const commitAt = Date.parse(pr.commits.nodes[0]?.commit.committedDate);
-      return result(commitAt > lastFeedback ? 'mine-updated' : 'mine-commented');
-    }
+    if (commented) return result(updatedAfter(pr, feedback) ? 'mine-commented-updated' : 'mine-commented');
     return result('mine-waiting');
   }
   // shortcut: requests to a team you are in don't count, only requests to you personally.
   if (pr.reviewRequests.nodes.some(r => r.requestedReviewer?.login === viewer)) return result('review-requested');
-  if (requesters.includes(viewer)) return result('other-changes-me', requesters.filter(l => l !== viewer));
-  if (youCommentedLast(pr, viewer)) return result('other-commented-me');
-  if (changes) return result('other-changes', requesters);
+  if (requesters.includes(viewer)) {
+    const mine = changeReviews.filter(r => r.author?.login === viewer);
+    return result(updatedAfter(pr, mine) ? 'other-changes-me-updated' : 'other-changes-me', requesters.filter(l => l !== viewer));
+  }
+  const yours = yourCommentState(pr, viewer);
+  if (yours) return result(yours);
+  if (changes) return result(updatedAfter(pr, changeReviews) ? 'other-changes-updated' : 'other-changes', requesters);
   if (approved) return result('other-approved');
   return result('other-open');
 }
 
-// True when the viewer's latest action is a comment (not an approval) and since then
-// nobody else (bots aside) has commented or reviewed and no commit has been made.
-function youCommentedLast(pr, viewer) {
+// True when the PR's latest commit is newer than every node (reviews or comments).
+// shortcut: committedDate is when the commit was made, not pushed; a commit made before the
+// feedback but pushed after it won't count. Upgrade to timeline push events if that bites.
+function updatedAfter(pr, nodes) {
+  return commitTime(pr) > Math.max(...nodes.map(n => Date.parse(n.submittedAt ?? n.createdAt)));
+}
+const commitTime = pr => Date.parse(pr.commits.nodes[0]?.commit.committedDate); // NaN without commits
+
+// When the viewer's latest action is a comment (not an approval or change request):
+// 'other-commented-me-updated' if a commit came after it, 'other-commented-me' if nobody else
+// (bots aside) has commented or reviewed since. Otherwise null.
+function yourCommentState(pr, viewer) {
   const activity = [
     ...pr.latestOpinionatedReviews.nodes.map(r => ({ who: r.author, at: r.submittedAt, state: r.state })),
     ...pr.reviews.nodes.map(r => ({ who: r.author, at: r.submittedAt, state: 'COMMENTED' })),
@@ -63,12 +76,10 @@ function youCommentedLast(pr, viewer) {
   ].map(a => ({ ...a, at: Date.parse(a.at) }));
 
   const last = activity.filter(a => a.who?.login === viewer).sort((x, y) => y.at - x.at)[0];
-  if (!last || last.state !== 'COMMENTED') return false;
-  // shortcut: committedDate is when the commit was made, not pushed; a commit made before your
-  // comment but pushed after it won't count. Upgrade to timeline push events if that bites.
-  const commitAt = Date.parse(pr.commits.nodes[0]?.commit.committedDate);
-  if (commitAt > last.at) return false;
-  return !activity.some(a => a.who?.login !== viewer && a.who?.__typename !== 'Bot' && a.at > last.at);
+  if (!last || last.state !== 'COMMENTED') return null;
+  if (commitTime(pr) > last.at) return 'other-commented-me-updated';
+  const othersSince = activity.some(a => a.who?.login !== viewer && a.who?.__typename !== 'Bot' && a.at > last.at);
+  return othersSince ? null : 'other-commented-me';
 }
 
 // Orders PRs into stacks: a PR whose base branch is another listed PR's head branch (same repo)

@@ -22,7 +22,9 @@ A Chrome and Firefox extension that colours pull requests on your [GitHub notifi
 |---|---|---|
 | 🟩 Green | Approved · ready to merge | At least one approval and no open change requests |
 | 🟥 Red | Changes requested (alice, bob) | Someone requested changes; their usernames are shown |
+| 🟫 Ochre | Updated after changes requested (alice) | Someone requested changes and you committed after that |
 | 🟧 Orange | Comments · not approved | Someone commented, but nobody approved or requested changes |
+| 🟫 Ochre | Updated after comments | Someone commented and you committed after the last comment |
 | 🟦 Blue | Waiting for review | No feedback from anyone yet |
 
 ### Pull requests by others
@@ -31,8 +33,11 @@ A Chrome and Firefox extension that colours pull requests on your [GitHub notifi
 |---|---|---|
 | 🟪 Purple | Your review is requested | You are a requested reviewer, including when the author asks you again after changes |
 | 🟨 Amber | You requested changes | Your latest review requested changes |
+| 🟫 Ochre | Updated after your change request | You requested changes and the author committed after that |
 | 🟨 Amber | You commented | You commented, and since then nobody else has commented or reviewed and no new commit was made |
+| 🟫 Ochre | Updated after your comment | You commented and a commit was made after that |
 | 🩷 Pink | Changes requested (alice) | Someone else requested changes |
+| 🟫 Ochre | Updated after changes requested (alice) | Someone else requested changes and a commit was made after that |
 | 🟩 Teal | Approved · not merged | Approved, but not merged yet |
 | ⬜ Grey | Open | None of the above |
 
@@ -135,7 +140,7 @@ Changes apply right away to open notification pages. **Reset categories to defau
 - **Page layout:** the extension relies on GitHub's current notifications page layout. If GitHub changes it, colours may stop appearing until the selectors in `content.js` are updated.
 - **Team review requests:** only review requests sent to you personally count, not requests sent to a team you are in.
 - **Comment history:** only the last 20 comments and comment reviews on each PR are checked.
-- **Commit timing:** "You commented" compares your comment with the time a commit was *made*, not when it was pushed.
+- **Commit timing:** the "Updated after …" and "You commented" statuses compare feedback with the time a commit was *made*, not when it was pushed.
 - **Refresh:** status is fetched once per page load. Reload the page to update it.
 - **Row order:** moving stacked PRs only changes what you see; GitHub's own order comes back on reload.
 - **One token at a time:** only one token can be set, so only one organisation is covered with a fine-grained token.
