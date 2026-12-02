@@ -140,25 +140,4 @@ Changes apply right away to open notification pages. **Reset categories to defau
 - **Row order:** moving stacked PRs only changes what you see; GitHub's own order comes back on reload.
 - **One token at a time:** only one token can be set, so only one organisation is covered with a fine-grained token.
 
-## Development
-
-There is no build step: the files in this folder are the extension.
-
-| File | Purpose |
-|---|---|
-| `manifest.json` | Extension manifest (Manifest V3, Chrome and Firefox) |
-| `categorize.js` | Decides each PR's category and builds stacks, plus the default colours and labels |
-| `content.js` | Runs on github.com: finds notification rows, calls the GitHub API, colours and moves rows |
-| `styles.css` | Row and label styles |
-| `options.html`, `options.js` | Settings page |
-| `categorize.test.js` | Tests for the categorising and stacking logic |
-
-Run the tests with Node.js:
-
-```bash
-node categorize.test.js
-```
-
-After changing code, reload the extension (Chrome: the reload icon on `chrome://extensions`; Firefox: **Reload** on `about:debugging`) and refresh the notifications page.
-
 Issues and pull requests are welcome.
