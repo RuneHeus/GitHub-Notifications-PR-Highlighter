@@ -2,6 +2,8 @@
 
 A Chrome and Firefox extension that colours pull requests on your [GitHub notifications page](https://github.com/notifications) by review status. You can see at a glance which PRs are approved and ready to merge, which have changes requested, which are waiting on your review, and how stacked PRs depend on each other, without opening each one.
 
+![GitHub notifications page with pull requests coloured by status: approved and ready to merge in green, comments not approved in orange, changes requested in pink, you requested changes in amber, and stacked PRs indented under the PR they build on](Github-Notification-Screenshot-redacted.png)
+
 - Colour-coded rows and a short status label for every pull request notification
 - Separate categories for **your own PRs** and **PRs you review**
 - Shows **who** requested changes
