@@ -1,0 +1,41 @@
+/* --ghnc (the category colour) is set per row by content.js from the user's settings. */
+.ghnc {
+  box-shadow: inset 4px 0 0 var(--ghnc) !important;
+  background: color-mix(in srgb, var(--ghnc) 12%, transparent) !important;
+}
+.ghnc[data-ghnc="merged"], .ghnc[data-ghnc="closed"] { opacity: 0.55; }
+
+.ghnc-badge {
+  display: inline-block;
+  margin-left: 8px;
+  padding: 0 7px;
+  border-radius: 2em;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 18px;
+  color: #fff;
+  background: var(--ghnc);
+  vertical-align: middle;
+}
+
+.ghnc-stacked { margin-left: calc(var(--ghnc-depth) * 28px) !important; }
+
+.ghnc-stack {
+  display: inline-block;
+  margin-right: 6px;
+  padding: 0 7px;
+  border: 1px solid currentColor;
+  border-radius: 2em;
+  font-size: 12px;
+  line-height: 16px;
+  opacity: 0.8;
+  vertical-align: middle;
+}
+
+#ghnc-banner {
+  margin: 8px 16px;
+  padding: 8px 12px;
+  border: 1px solid #d4a72c;
+  border-radius: 6px;
+  background: color-mix(in srgb, #d4a72c 15%, transparent);
+}

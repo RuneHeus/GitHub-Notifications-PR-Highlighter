@@ -1,0 +1,31 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>GitHub Notification Categoriser</title>
+<style>
+  body { font: 14px system-ui; padding: 12px; min-width: 520px; }
+  td { padding: 3px 6px 3px 0; }
+  input.label { width: 200px; }
+  .hint { color: #666; margin: 0 0 8px; }
+</style>
+<body>
+  <h3>Token</h3>
+  <label for="token">GitHub personal access token</label><br>
+  <input id="token" type="password" style="width: 100%; margin: 6px 0" autocomplete="off">
+  <p class="hint">
+    Fine-grained token with read-only access to pull requests. It is stored only in this browser.
+  </p>
+
+  <h3>Categories</h3>
+  <table>
+    <thead><tr><th>On</th><th>Colour</th><th>Label</th><th>Shown for</th></tr></thead>
+    <tbody id="categories"></tbody>
+  </table>
+
+  <p>
+    <button id="save">Save</button>
+    <button id="reset">Reset categories to defaults</button>
+    <span id="status"></span>
+  </p>
+  <script src="categorize.js"></script>
+  <script src="options.js"></script>
+</body>

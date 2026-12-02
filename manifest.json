@@ -1,0 +1,18 @@
+{
+  "manifest_version": 3,
+  "name": "GitHub Notification Categoriser",
+  "version": "1.0.0",
+  "description": "Colours pull request notifications on github.com/notifications by review state.",
+  "permissions": ["storage"],
+  "content_scripts": [
+    {
+      "matches": ["https://github.com/*"],
+      "js": ["categorize.js", "content.js"],
+      "css": ["styles.css"]
+    }
+  ],
+  "options_ui": { "page": "options.html" },
+  "browser_specific_settings": {
+    "gecko": { "id": "github-notification-categoriser@local", "strict_min_version": "113.0" }
+  }
+}
