@@ -3,6 +3,7 @@ const CATEGORIES = {
   'mine-approved':    { desc: 'Your PR, approved',                      label: 'Approved · ready to merge', color: '#2da44e' },
   'mine-changes':     { desc: 'Your PR, changes requested',             label: 'Changes requested',         color: '#cf222e' },
   'mine-commented':   { desc: 'Your PR, comments but no approval',      label: 'Comments · not approved',   color: '#e16f24' },
+  'mine-updated':     { desc: 'Your PR, commits pushed after the last comment', label: 'Updated after comments', color: '#bf8700' },
   'mine-waiting':     { desc: 'Your PR, no feedback yet',               label: 'Waiting for review',        color: '#0969da' },
   'review-requested': { desc: 'Your review is requested',               label: 'Your review is requested',  color: '#8250df' },
   'other-approved':   { desc: "Someone else's PR, approved",            label: 'Approved · not merged',     color: '#1b7c83' },
@@ -29,12 +30,18 @@ function categorize(pr, viewer) {
   const changes = requesters.length > 0;
   const approved = !changes && reviews.some(r => r.state === 'APPROVED');
   // Only feedback from someone other than the author counts as a comment.
-  const commented = [...pr.reviews.nodes, ...pr.comments.nodes].some(n => n.author?.login !== author);
+  const feedback = [...pr.reviews.nodes, ...pr.comments.nodes].filter(n => n.author?.login !== author);
+  const commented = feedback.length > 0;
 
   if (author === viewer) {
     if (changes) return result('mine-changes', requesters);
     if (approved) return result('mine-approved');
-    if (commented) return result('mine-commented');
+    if (commented) {
+      // shortcut: same committedDate caveat as youCommentedLast below.
+      const lastFeedback = Math.max(...feedback.map(n => Date.parse(n.submittedAt ?? n.createdAt)));
+      const commitAt = Date.parse(pr.commits.nodes[0]?.commit.committedDate);
+      return result(commitAt > lastFeedback ? 'mine-updated' : 'mine-commented');
+    }
     return result('mine-waiting');
   }
   // shortcut: requests to a team you are in don't count, only requests to you personally.

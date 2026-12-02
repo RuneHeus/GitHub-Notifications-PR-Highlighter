@@ -46,6 +46,13 @@ assert.deepEqual(run({ author: { login: 'bob' }, latestOpinionatedReviews: { nod
   { key: 'other-changes', who: ['ghost'] });
 assert.equal(key({ author: null }), 'other-open'); // deleted (ghost) author
 
+// your PR: a commit after the last comment
+const cAt = (login, at) => ({ createdAt: at, author: { login } });
+assert.equal(key({ comments: { nodes: [cAt('bob', '2026-12-01T10:00:00Z')] },
+  commits: { nodes: [{ commit: { committedDate: '2026-12-01T11:00:00Z' } }] } }), 'mine-updated');
+assert.equal(key({ comments: { nodes: [cAt('bob', '2026-12-01T11:00:00Z')] },
+  commits: { nodes: [{ commit: { committedDate: '2026-12-01T10:00:00Z' } }] } }), 'mine-commented');
+
 // "You commented" on someone else's PR: only while nothing happened after your comment
 const T1 = '2026-12-01T10:00:00Z', T2 = '2026-12-01T11:00:00Z';
 const comment = (login, at, type = 'User') => ({ createdAt: at, author: { login, __typename: type } });
