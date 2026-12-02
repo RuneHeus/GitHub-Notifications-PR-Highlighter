@@ -82,15 +82,25 @@ function yourCommentState(pr, viewer) {
   return othersSince ? null : 'other-commented-me';
 }
 
-// Orders PRs into stacks: a PR whose base branch is another listed PR's head branch (same repo)
-// goes right after it. items: [{ repo, base, head, ... }] in page order.
+// PRs named after "depends on" in a PR description, as "owner/repo#123" keys.
+// Accepts "#123", "owner/repo#123" and full PR links; repo is the PR's own "owner/repo".
+// shortcut: only the PR right after each "depends on" counts, not a list like "#1, #2".
+function dependsOn(body, repo) {
+  const re = /depends[ -]on:?\s*(?:https:\/\/github\.com\/([\w.-]+\/[\w.-]+)\/pull\/(\d+)|([\w.-]+\/[\w.-]+)?#(\d+))/gi;
+  return [...(body || '').matchAll(re)].map(m => `${m[1] || m[3] || repo}#${m[2] || m[4]}`);
+}
+
+// Orders PRs into stacks: a PR goes right after its parent, which is the listed PR whose head
+// branch is its base branch (same repo), or else the first listed PR it "depends on".
+// items: [{ key, repo, base, head, dependsOn, ... }] in page order.
 // Returns [{ item, depth, parent }] with each root followed by its descendants, depth-first.
 function stackTree(items) {
   const byHead = new Map(items.map(i => [`${i.repo}:${i.head}`, i]));
+  const byKey = new Map(items.map(i => [i.key, i]));
   const children = new Map();
   const roots = [];
   for (const i of items) {
-    const p = byHead.get(`${i.repo}:${i.base}`);
+    const p = byHead.get(`${i.repo}:${i.base}`) || (i.dependsOn || []).map(k => byKey.get(k)).find(Boolean);
     if (p && p !== i) children.set(p, [...(children.get(p) || []), i]);
     else roots.push(i);
   }
@@ -103,4 +113,4 @@ function stackTree(items) {
   return out;
 }
 
-if (typeof module !== 'undefined') module.exports = { categorize, CATEGORIES, stackTree };
+if (typeof module !== 'undefined') module.exports = { categorize, CATEGORIES, stackTree, dependsOn };

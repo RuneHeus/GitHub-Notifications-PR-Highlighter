@@ -18,7 +18,47 @@
   vertical-align: middle;
 }
 
-.ghnc-stacked { margin-left: calc(var(--ghnc-depth) * 28px) !important; }
+.ghnc-stacked {
+  position: relative;
+  margin-left: calc(var(--ghnc-depth) * 28px) !important;
+  overflow: visible !important;
+}
+/* Elbow line from the parent row into this row (--ghnc-reach is the gap between them, set by content.js):
+   solid when stacked on the parent's branch, dashed when the description says "depends on". */
+.ghnc-stacked::before {
+  content: '';
+  position: absolute;
+  left: -18px;
+  top: calc(-1 * var(--ghnc-reach, 0px));
+  width: 14px;
+  height: calc(50% + var(--ghnc-reach, 0px));
+  border-left: 2px solid #8c959f;
+  border-bottom: 2px solid #8c959f;
+  border-bottom-left-radius: 6px;
+  pointer-events: none;
+}
+.ghnc-depends::before { border-left-style: dashed; border-bottom-style: dashed; }
+
+/* Frame around a PR and everything stacked on it. Rows share the right edge; the left edge of the
+   frame sits at the root row's left, so ::after reaches back over this row's indent. */
+.ghnc-group {
+  position: relative;
+  overflow: visible !important;
+  border-right: 2px solid #57606a !important;
+}
+.ghnc-group-start { border-top: 2px solid #57606a !important; }
+.ghnc-group-end { border-bottom: 2px solid #57606a !important; }
+.ghnc-group::after {
+  content: '';
+  position: absolute;
+  top: -2px;
+  bottom: -2px;
+  left: calc(var(--ghnc-depth, 0) * -28px - 2px);
+  width: calc(var(--ghnc-depth, 0) * 28px);
+  border-left: 2px solid #57606a;
+  pointer-events: none;
+}
+.ghnc-group-end::after { border-bottom: 2px solid #57606a; }
 
 .ghnc-stack {
   display: inline-block;

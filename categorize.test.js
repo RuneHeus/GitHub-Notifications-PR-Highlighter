@@ -1,6 +1,6 @@
 // Run with: node categorize.test.js
 const assert = require('assert');
-const { categorize, CATEGORIES, stackTree } = require('./categorize');
+const { categorize, CATEGORIES, stackTree, dependsOn } = require('./categorize');
 
 const pr = (o = {}) => ({
   state: 'OPEN', merged: false, isDraft: false, author: { login: 'me' },
@@ -87,5 +87,16 @@ assert.deepEqual(order([n('t3', 't2', 't3'), n('x', 'main', 'x'), n('t2', 't1', 
   ['x@0<-', 't1@0<-', 't2@1<t1', 't3@2<t2']);
 assert.deepEqual(order([n('a', 'main', 'feat', 'r1'), n('b', 'feat', 'b', 'r2')]), ['a@0<-', 'b@0<-']); // other repo
 assert.deepEqual(order([n('a', 'b', 'a'), n('b', 'a', 'b')]), []); // branch cycle: left alone
+
+// "depends on" in the description
+assert.deepEqual(dependsOn('Depends on #12\nAlso depends-on: other/lib#3 and depends on https://github.com/o/r/pull/7', 'me/app'),
+  ['me/app#12', 'other/lib#3', 'o/r#7']);
+assert.deepEqual(dependsOn(null, 'me/app'), []);
+const d = (id, deps, repo = 'r') => ({ id, key: `${repo}#${id}`, repo, base: 'main', head: `h${id}`, dependsOn: deps });
+const dorder = items => stackTree(items).map(o => `${o.item.id}@${o.depth}<${o.parent?.id ?? '-'}`);
+assert.deepEqual(dorder([d(2, ['r#1']), d(1, [])]), ['1@0<-', '2@1<1']);
+assert.deepEqual(dorder([d(2, ['r#9', 'r#1']), d(1, [])]), ['1@0<-', '2@1<1']); // first one on the page
+assert.deepEqual(dorder([d(2, ['x#1']), d(1, [], 'x')]), ['1@0<-', '2@1<1']); // other repo
+assert.deepEqual(dorder([d(2, ['r#9'])]), ['2@0<-']); // not on the page
 
 console.log('categorize: all checks passed');

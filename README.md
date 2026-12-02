@@ -53,7 +53,7 @@ If more than one category fits, the first matching row in the tables above is sh
 
 ### Stacked pull requests
 
-If a PR's base branch is the branch of another PR on the page, it is moved directly under that PR, indented, and labelled **↳ stacked on #42**. Longer chains are indented further at each level:
+If a PR's base branch is the branch of another PR on the page, it is moved directly under that PR, indented, and labelled **↳ stacked on #42**. Each PR and everything stacked on it are framed together as one group, and a line connects each stacked row to the PR it builds on. Longer chains are indented further at each level:
 
 ```
 owner/repo #42   (Task 1) Let workers declare their permissions
@@ -62,6 +62,8 @@ owner/repo #42   (Task 1) Let workers declare their permissions
 ```
 
 If the parent PR isn't on the page, the row stays where it is and the label shows the parent's branch name instead, for example `↳ stacked on feature/task-1`.
+
+PRs are also grouped when the description says **depends on #42**, **depends on owner/repo#42** or **depends on** followed by a link to the PR. Those rows are labelled **↳ depends on #42**, including when that PR isn't on the page, and their connecting line is dashed instead of solid. This also works across repositories. If a PR is stacked on a branch and also depends on another PR, the branch wins.
 
 ## Installation
 

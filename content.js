@@ -1,5 +1,5 @@
 const FRAGMENT = `fragment F on PullRequest {
-  state merged isDraft baseRefName headRefName
+  state merged isDraft baseRefName headRefName body
   repository { defaultBranchRef { name } }
   author { login }
   latestOpinionatedReviews(first: 20) { nodes { state submittedAt author { login __typename } } }
@@ -42,6 +42,7 @@ async function fetchCategories(prs) {
     cache.set(p.key, pr && {
       ...categorize(pr, data.viewer.login),
       base: pr.baseRefName, head: pr.headRefName, trunk: pr.repository.defaultBranchRef?.name,
+      dependsOn: dependsOn(pr.body, `${p.owner}/${p.repo}`),
     });
   });
 }
@@ -69,22 +70,37 @@ function paint({ li, a }, cat) {
   (li.querySelector('.markdown-title') || a).append(badge);
 }
 
-// Moves stacked PRs right under the PR they build on, indents them and labels them.
+// Moves stacked PRs right under the PR they build on, indents them, labels them and frames
+// each PR together with everything stacked on it.
 function stack(rows) {
-  const items = rows.filter(r => cache.get(r.key)).map(r => ({ row: r, repo: `${r.owner}/${r.repo}`, ...cache.get(r.key) }));
+  const items = rows.filter(r => cache.get(r.key)).map(r => ({ row: r, ...cache.get(r.key), key: r.key, repo: `${r.owner}/${r.repo}` })); // after the spread: the cache's own `key` is the category
+  // "#42" in the same repo, "repo#42" for the same owner, else "owner/repo#42"
+  const short = (item, key) => key.startsWith(`${item.repo}#`) ? key.slice(item.repo.length)
+    : key.startsWith(`${item.row.owner}/`) ? key.slice(item.row.owner.length + 1) : key;
   let prev = null;
-  for (const { item, depth, parent } of stackTree(items)) {
+  const links = [];
+  const tree = stackTree(items);
+  for (const [i, { item, depth, parent }] of tree.entries()) {
     const li = item.row.li;
-    let text = null;
+    let text = null, viaBranch = false;
     if (depth > 0) {
       if (prev.nextElementSibling !== li) prev.after(li);
-      text = `↳ stacked on #${parent.row.number}`;
+      viaBranch = parent.repo === item.repo && parent.head === item.base;
+      links.push([li, parent.row.li]);
+      text = `↳ ${viaBranch ? 'stacked on' : 'depends on'} ${short(item, parent.key)}`;
     } else if (item.base !== item.trunk) {
       // shortcut: parent PR not on this page, so only its branch name is known.
       text = `↳ stacked on ${item.base}`;
+    } else if (item.dependsOn.length) {
+      text = `↳ depends on ${short(item, item.dependsOn[0])}`;
     }
     prev = li;
     li.classList.toggle('ghnc-stacked', depth > 0);
+    li.classList.toggle('ghnc-depends', depth > 0 && !viaBranch);
+    const nextInGroup = tree[i + 1]?.depth > 0;
+    li.classList.toggle('ghnc-group', depth > 0 || nextInGroup);
+    li.classList.toggle('ghnc-group-start', depth === 0 && nextInGroup);
+    li.classList.toggle('ghnc-group-end', (depth > 0 || nextInGroup) && !nextInGroup);
     li.style.setProperty('--ghnc-depth', depth);
     const old = li.querySelector('.ghnc-stack');
     if (old?.textContent === text) continue;
@@ -95,6 +111,9 @@ function stack(rows) {
     badge.textContent = text;
     (li.querySelector('.markdown-title') || item.row.a).prepend(badge);
   }
+  // After all moves: how far each row's connecting line must reach up to its parent's row.
+  // shortcut: measured only when stack() runs; a resize that rewraps rows can misalign it until the next run.
+  for (const [li, p] of links) li.style.setProperty('--ghnc-reach', `${li.offsetTop - p.offsetTop - p.offsetHeight}px`);
 }
 
 function showBanner(text) {
